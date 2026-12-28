@@ -104,6 +104,13 @@ def _champ_icon(cid: int) -> str | None:
     return f"{DDRAGON_BASE}/cdn/{version}/img/champion/{key}.png"
 
 
+def _champ_splash(cid: int) -> str | None:
+    key = _icon_meta["champ_key_by_id"].get(cid)
+    if not key:
+        return None
+    return f"{DDRAGON_BASE}/cdn/img/champion/splash/{key}_0.jpg"
+
+
 def _item_icon(name: str) -> str | None:
     iid = _icon_meta["item_id_by_name"].get(name)
     version = _icon_meta["version"]
@@ -123,9 +130,11 @@ def _spell_icon(name: str) -> str | None:
 def _decorate_builds(data: dict[str, Any]) -> dict[str, Any]:
     cid = mcp_server.ddragon.resolve_champion_id(data["champion"])
     data["championIcon"] = _champ_icon(cid)
+    data["championSplash"] = _champ_splash(cid)
     if data.get("vs"):
         vs_cid = mcp_server.ddragon.resolve_champion_id(data["vs"])
         data["vsIcon"] = _champ_icon(vs_cid)
+        data["vsSplash"] = _champ_splash(vs_cid)
 
     for b in data.get("builds") or []:
         b["keystoneIcon"] = _rune_icon(b["keystone"])
@@ -251,6 +260,7 @@ async def get_fun_builds(
         for item in data.get("funBuilds") or []:
             cid = mcp_server.ddragon.resolve_champion_id(item["champion"])
             item["icon"] = _champ_icon(cid)
+            item["splash"] = _champ_splash(cid)
             item["keystoneIcon"] = _rune_icon(item["keystone"])
             item["firstItemIcon"] = _item_icon(item["firstItem"])
             item["secondItemIcon"] = _item_icon(item.get("secondItem", "None"))
