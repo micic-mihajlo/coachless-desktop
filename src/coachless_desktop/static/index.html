@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coachless Desktop</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <div class="brand-title">Coachless</div>
+          <div class="brand-sub" id="patchBadge">Patch --</div>
+        </div>
+      </div>
+
+      <div class="lcu-pill" id="lcuPill">
+        <span class="dot" id="lcuDot"></span>
+        <span id="lcuLabel">Scanning League...</span>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="live">
+          <span class="nav-icon">⚡</span> Live Champ Select
+        </button>
+        <button class="nav-btn" data-tab="builds">
+          <span class="nav-icon">🛡️</span> Builds & Matchups
+        </button>
+        <button class="nav-btn" data-tab="roulette">
+          <span class="nav-icon">🎲</span> Off-Meta Roulette
+        </button>
+        <button class="nav-btn" data-tab="tierlist">
+          <span class="nav-icon">🏆</span> Tier List
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="rank-picker">
+          <label for="globalRank">Rank Bracket</label>
+          <select id="globalRank">
+            <option value="emerald_plus" selected>Emerald+</option>
+            <option value="diamond_plus">Diamond+</option>
+            <option value="platinum_plus">Platinum+</option>
+            <option value="master_plus">Master+</option>
+            <option value="all">All Ranks</option>
+          </select>
+        </div>
+        <button class="pro-btn" id="openProModal">
+          <span id="proStatusText">Pro Auth: Off</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- LIVE CHAMP SELECT -->
+      <section class="tab-panel active" id="tab-live">
+        <header class="panel-header">
+          <div>
+            <h1>Live Champ Select</h1>
+            <p class="muted" id="liveSubtitle">Auto-syncs with your local League client (read-only LCU).</p>
+          </div>
+          <button class="btn-secondary" id="refreshLcuBtn">Refresh Now</button>
+        </header>
+
+        <div id="liveEmpty" class="empty-card">
+          <div class="empty-icon">🎮</div>
+          <h2 id="liveEmptyTitle">Waiting for Champ Select</h2>
+          <p class="muted" id="liveEmptyMsg">
+            Start League of Legends and enter a lobby. Your hovered champion, assigned role, and enemy matchup will automatically load here.
+          </p>
+          <div class="empty-actions">
+            <button class="btn-primary" onclick="switchTab('builds')">Search Builds Manually</button>
+            <button class="btn-secondary" onclick="switchTab('roulette')">Spin Off-Meta Roulette</button>
+          </div>
+        </div>
+
+        <div id="liveActive" class="hidden">
+          <div class="draft-grid">
+            <div class="draft-col">
+              <h3>Your Team</h3>
+              <div id="alliesList" class="slot-list"></div>
+            </div>
+            <div class="draft-col">
+              <h3>Enemy Team</h3>
+              <div id="enemiesList" class="slot-list"></div>
+            </div>
+          </div>
+          <div id="liveBuildsContainer" class="builds-stack"></div>
+        </div>
+      </section>
+
+      <!-- BUILDS & MATCHUPS -->
+      <section class="tab-panel" id="tab-builds">
+        <header class="panel-header">
+          <div>
+            <h1>Builds & Matchups</h1>
+            <p class="muted">Live Coachless.gg WPA runes, core items, and summoner spell duos.</p>
+          </div>
+        </header>
+
+        <form class="controls-bar" id="buildsForm">
+          <div class="field">
+            <label for="champInput">Champion</label>
+            <input id="champInput" list="championsDatalist" placeholder="e.g. Kog'Maw, Cho, Jax..." value="Kog'Maw" required />
+          </div>
+          <div class="field">
+            <label for="roleSelect">Role</label>
+            <select id="roleSelect">
+              <option value="top">Top</option>
+              <option value="jungle">Jungle</option>
+              <option value="mid">Mid</option>
+              <option value="bot" selected>Bot / ADC</option>
+              <option value="support">Support</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vsInput">Matchup (Optional)</label>
+            <input id="vsInput" list="championsDatalist" placeholder="e.g. Draven, Graves..." />
+          </div>
+          <button type="submit" class="btn-primary">Load Builds</button>
+        </form>
+        <datalist id="championsDatalist"></datalist>
+
+        <div id="buildsResults" class="builds-stack"></div>
+      </section>
+
+      <!-- OFF-META ROULETTE -->
+      <section class="tab-panel" id="tab-roulette">
+        <header class="panel-header">
+          <div>
+            <h1>Off-Meta Roulette</h1>
+            <p class="muted">High-winrate, low-pickrate spicy builds straight from Coachless.</p>
+          </div>
+          <button class="btn-gold" id="spinBtn">🎲 Spin Fun Build</button>
+        </header>
+
+        <div class="controls-bar">
+          <div class="field">
+            <label for="funRole">Role</label>
+            <select id="funRole">
+              <option value="all" selected>All Roles</option>
+              <option value="top">Top</option>
+              <option value="jungle">Jungle</option>
+              <option value="mid">Mid</option>
+              <option value="bot">Bot / ADC</option>
+              <option value="support">Support</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="funMinWr">Min Winrate %</label>
+            <input id="funMinWr" type="number" step="0.5" value="51.0" />
+          </div>
+          <div class="field">
+            <label for="funMaxPr">Max Pickrate %</label>
+            <input id="funMaxPr" type="number" step="0.5" value="2.5" />
+          </div>
+          <button class="btn-secondary" id="loadFunBtn">Refresh List</button>
+        </div>
+
+        <div id="spotlightCard" class="spotlight hidden"></div>
+        <div id="funGrid" class="fun-grid"></div>
+      </section>
+
+      <!-- TIER LIST -->
+      <section class="tab-panel" id="tab-tierlist">
+        <header class="panel-header">
+          <div>
+            <h1>Champion Tier List</h1>
+            <p class="muted">Click any champion row to inspect its full Coachless build.</p>
+          </div>
+        </header>
+
+        <div class="controls-bar">
+          <div class="field">
+            <label for="tlRole">Role</label>
+            <select id="tlRole">
+              <option value="all" selected>All Roles</option>
+              <option value="top">Top</option>
+              <option value="jungle">Jungle</option>
+              <option value="mid">Mid</option>
+              <option value="bot">Bot / ADC</option>
+              <option value="support">Support</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tlSort">Sort By</label>
+            <select id="tlSort">
+              <option value="winrate" selected>Win Rate</option>
+              <option value="pickRate">Pick Rate</option>
+              <option value="banRate">Ban Rate</option>
+              <option value="games">Games</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tlSearch">Filter Champion</label>
+            <input id="tlSearch" placeholder="Type name..." />
+          </div>
+          <label class="checkbox-field">
+            <input type="checkbox" id="tlOffMeta" /> Off-Meta Only (≤2.5% PR)
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tier-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Champion</th>
+                <th>Role</th>
+                <th>Tier</th>
+                <th>Win Rate</th>
+                <th>Pick Rate</th>
+                <th>Ban Rate</th>
+                <th>Games</th>
+              </tr>
+            </thead>
+            <tbody id="tierTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRO AUTH MODAL -->
+  <div class="modal-backdrop hidden" id="proModal">
+    <div class="modal">
+      <h2>Coachless Pro Auth (Optional)</h2>
+      <p class="muted">
+        Public endpoints work without login. Paste your Coachless session cookie to unlock Pro builds, multi-patch aggregation, and skill-order suggestions. Stored only in your local <code>.env</code> file.
+      </p>
+      <div class="field">
+        <label for="proCookieInput">COACHLESS_COOKIE</label>
+        <input id="proCookieInput" type="password" placeholder="Optional session cookie..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="closeProModal">Cancel</button>
+        <button class="btn-primary" id="saveProModal">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
