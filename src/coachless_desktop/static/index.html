@@ -3,61 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coachless Desktop</title>
+  <title>Coachless</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="ambient-bg"></div>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-            <polygon points="12 7 17 10 17 14 12 17 7 14 7 10 12 7"></polygon>
+  <div class="shell">
+    <!-- LEFT RAIL -->
+    <aside class="rail">
+      <div class="rail-top">
+        <div class="brand">
+          <div class="brand-glyph" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 2L17 6v8l-7 4-7-4V6l7-4z"/>
+            </svg>
+          </div>
+          <span class="brand-name">Coachless</span>
+          <span class="patch-tag" id="patchBadge">--</span>
+        </div>
+
+        <button class="cmd-trigger" id="openCmdBtn" type="button" aria-label="Search champion">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/>
           </svg>
-        </div>
-        <div>
-          <div class="brand-title">COACHLESS</div>
-          <div class="brand-sub" id="patchBadge">Patch --</div>
-        </div>
+          <span>Search champion...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <nav class="nav" aria-label="Primary">
+          <button class="nav-item active" data-tab="live" type="button">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>
+            <span>Champ Select</span>
+            <span class="live-dot" id="lcuDot"></span>
+          </button>
+          <button class="nav-item" data-tab="builds" type="button">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2.5l6.5 2.5v5c0 4-2.8 6.8-6.5 8-3.7-1.2-6.5-4-6.5-8V5L10 2.5z"/></svg>
+            <span>Builds</span>
+          </button>
+          <button class="nav-item" data-tab="roulette" type="button">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h11l-2.5-2.5M17 13H6l2.5 2.5"/></svg>
+            <span>Off-Meta</span>
+          </button>
+          <button class="nav-item" data-tab="tierlist" type="button">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 15h14M5 15V9m5 6V5m5 10v-4"/></svg>
+            <span>Tier List</span>
+          </button>
+        </nav>
       </div>
 
-      <div class="lcu-pill" id="lcuPill">
-        <span class="dot" id="lcuDot"></span>
-        <span id="lcuLabel">Scanning League...</span>
-      </div>
+      <div class="rail-bottom">
+        <div class="lcu-status" id="lcuStatusRow">
+          <span class="status-label" id="lcuLabel">League Offline</span>
+        </div>
 
-      <nav class="nav">
-        <button class="nav-btn active" data-tab="live">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </span>
-          Live Champ Select
-        </button>
-        <button class="nav-btn" data-tab="builds">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </span>
-          Builds & Matchups
-        </button>
-        <button class="nav-btn" data-tab="roulette">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
-          </span>
-          Off-Meta Roulette
-        </button>
-        <button class="nav-btn" data-tab="tierlist">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          </span>
-          Tier List
-        </button>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="rank-picker">
-          <label for="globalRank">Rank Bracket</label>
+        <div class="rail-control">
+          <label for="globalRank">Bracket</label>
           <select id="globalRank">
             <option value="emerald_plus" selected>Emerald+</option>
             <option value="diamond_plus">Diamond+</option>
@@ -66,179 +65,171 @@
             <option value="all">All Ranks</option>
           </select>
         </div>
-        <button class="pro-btn" id="openProModal">
-          <span class="pro-crown">✦</span>
-          <span id="proStatusText">Pro Auth: Off</span>
+
+        <button class="rail-action" id="openProModal" type="button">
+          <span class="pro-indicator" id="proDot"></span>
+          <span id="proStatusText">Pro Session</span>
         </button>
       </div>
     </aside>
 
-    <main class="main">
+    <!-- MAIN CONTENT -->
+    <main class="stage">
       <!-- LIVE CHAMP SELECT -->
-      <section class="tab-panel active" id="tab-live">
-        <header class="panel-header">
+      <section class="view active" id="view-live">
+        <header class="view-bar">
           <div>
-            <h1>Live Champ Select</h1>
-            <p class="muted" id="liveSubtitle">Auto-syncs with your local League client (read-only LCU).</p>
+            <h1>Champ Select</h1>
+            <p class="sub" id="liveSubtitle">Read-only sync with local League Client</p>
           </div>
-          <button class="btn-secondary" id="refreshLcuBtn">↻ Refresh Now</button>
+          <button class="btn ghost" id="refreshLcuBtn" type="button">Refresh</button>
         </header>
 
-        <div id="liveEmpty" class="empty-card glass-panel">
-          <div class="radar-ring">
-            <div class="radar-core"></div>
-          </div>
-          <h2 id="liveEmptyTitle">Waiting for Champ Select</h2>
-          <p class="muted" id="liveEmptyMsg">
-            Start League of Legends and enter a lobby. Your hovered champion, assigned role, and enemy matchup will automatically load here.
+        <div id="liveEmpty" class="empty-state">
+          <div class="pulse-ring" aria-hidden="true"><span></span></div>
+          <h2 id="liveEmptyTitle">Waiting for lobby</h2>
+          <p class="sub" id="liveEmptyMsg">
+            Open League of Legends and enter Champ Select. Your hovered champion, assigned role, and lane matchup will sync automatically.
           </p>
-          <div class="empty-actions">
-            <button class="btn-primary" onclick="switchTab('builds')">Search Builds Manually</button>
-            <button class="btn-gold" onclick="switchTab('roulette')">Spin Off-Meta Roulette</button>
+          <div class="empty-btns">
+            <button class="btn primary" type="button" onclick="openCommandPalette()">Search Champion</button>
+            <button class="btn ghost" type="button" onclick="switchTab('roulette')">Browse Off-Meta</button>
           </div>
         </div>
 
         <div id="liveActive" class="hidden">
-          <div class="draft-grid">
-            <div class="draft-col ally-col">
-              <h3>Your Team</h3>
-              <div id="alliesList" class="slot-list"></div>
+          <div class="draft-board">
+            <div class="draft-side">
+              <div class="draft-heading">Allies</div>
+              <div id="alliesList" class="draft-rows"></div>
             </div>
-            <div class="draft-col enemy-col">
-              <h3>Enemy Team</h3>
-              <div id="enemiesList" class="slot-list"></div>
+            <div class="draft-side">
+              <div class="draft-heading">Enemies</div>
+              <div id="enemiesList" class="draft-rows"></div>
             </div>
           </div>
-          <div id="liveBuildsContainer" class="builds-stack"></div>
+          <div id="liveBuildsContainer" class="stack"></div>
         </div>
       </section>
 
-      <!-- BUILDS & MATCHUPS -->
-      <section class="tab-panel" id="tab-builds">
-        <header class="panel-header">
-          <div>
-            <h1>Builds & Matchups</h1>
-            <p class="muted">Live Coachless.gg WPA runes, core items, and summoner spell duos.</p>
+      <!-- BUILDS -->
+      <section class="view" id="view-builds">
+        <header class="view-bar">
+          <div class="segmented" id="buildRolePills" role="tablist" aria-label="Role">
+            <button type="button" class="seg" data-role="top">Top</button>
+            <button type="button" class="seg" data-role="jungle">Jungle</button>
+            <button type="button" class="seg" data-role="mid">Mid</button>
+            <button type="button" class="seg active" data-role="bot">Bot</button>
+            <button type="button" class="seg" data-role="support">Support</button>
+          </div>
+          <input type="hidden" id="roleSelect" value="bot" />
+
+          <div class="inline-matchup">
+            <button class="btn ghost compact" id="pickChampBtn" type="button">
+              <span id="activeChampLabel">Kog'Maw</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <span class="sep">vs</span>
+            <div class="vs-input-wrap">
+              <input id="vsInput" list="championsDatalist" placeholder="Any matchup" autocomplete="off" />
+              <button class="clear-btn hidden" id="clearVsBtn" type="button" aria-label="Clear matchup">×</button>
+            </div>
           </div>
         </header>
-
-        <form class="controls-bar glass-panel" id="buildsForm">
-          <div class="field champ-field">
-            <label for="champInput">Champion</label>
-            <input id="champInput" list="championsDatalist" placeholder="Kog'Maw, Cho, Jax, Ahri..." value="Kog'Maw" required />
-          </div>
-          <div class="field role-field">
-            <label>Role</label>
-            <div class="role-pills" id="buildRolePills">
-              <button type="button" class="role-pill" data-role="top">Top</button>
-              <button type="button" class="role-pill" data-role="jungle">Jgl</button>
-              <button type="button" class="role-pill" data-role="mid">Mid</button>
-              <button type="button" class="role-pill active" data-role="bot">Bot</button>
-              <button type="button" class="role-pill" data-role="support">Sup</button>
-            </div>
-            <input type="hidden" id="roleSelect" value="bot" />
-          </div>
-          <div class="field">
-            <label for="vsInput">Matchup (Optional)</label>
-            <input id="vsInput" list="championsDatalist" placeholder="vs Draven, Graves..." />
-          </div>
-          <button type="submit" class="btn-primary">Load Builds</button>
-        </form>
         <datalist id="championsDatalist"></datalist>
 
-        <div id="buildsResults" class="builds-stack"></div>
+        <div id="buildsResults" class="stack"></div>
       </section>
 
-      <!-- OFF-META ROULETTE -->
-      <section class="tab-panel" id="tab-roulette">
-        <header class="panel-header">
+      <!-- OFF-META -->
+      <section class="view" id="view-roulette">
+        <header class="view-bar">
           <div>
-            <h1>Off-Meta Roulette</h1>
-            <p class="muted">High-winrate, low-pickrate spicy builds straight from Coachless.</p>
+            <h1>Off-Meta</h1>
+            <p class="sub">High winrate, low pickrate picks from Coachless</p>
           </div>
-          <button class="btn-gold" id="spinBtn">✦ Spin Fun Build</button>
+          <div class="bar-actions">
+            <button class="btn primary" id="spinBtn" type="button">Random Pick</button>
+          </div>
         </header>
 
-        <div class="controls-bar glass-panel">
-          <div class="field role-field">
-            <label>Role</label>
-            <div class="role-pills" id="funRolePills">
-              <button type="button" class="role-pill active" data-role="all">All</button>
-              <button type="button" class="role-pill" data-role="top">Top</button>
-              <button type="button" class="role-pill" data-role="jungle">Jgl</button>
-              <button type="button" class="role-pill" data-role="mid">Mid</button>
-              <button type="button" class="role-pill" data-role="bot">Bot</button>
-              <button type="button" class="role-pill" data-role="support">Sup</button>
-            </div>
-            <input type="hidden" id="funRole" value="all" />
+        <div class="toolbar">
+          <div class="segmented" id="funRolePills">
+            <button type="button" class="seg active" data-role="all">All</button>
+            <button type="button" class="seg" data-role="top">Top</button>
+            <button type="button" class="seg" data-role="jungle">Jungle</button>
+            <button type="button" class="seg" data-role="mid">Mid</button>
+            <button type="button" class="seg" data-role="bot">Bot</button>
+            <button type="button" class="seg" data-role="support">Support</button>
           </div>
-          <div class="field small-field">
-            <label for="funMinWr">Min WR %</label>
-            <input id="funMinWr" type="number" step="0.5" value="51.0" />
+          <input type="hidden" id="funRole" value="all" />
+
+          <div class="metric-inputs">
+            <label class="inline-num">
+              <span>Min WR</span>
+              <input id="funMinWr" type="number" step="0.5" value="51.0" />
+            </label>
+            <label class="inline-num">
+              <span>Max PR</span>
+              <input id="funMaxPr" type="number" step="0.5" value="2.5" />
+            </label>
+            <button class="btn ghost compact" id="loadFunBtn" type="button">Apply</button>
           </div>
-          <div class="field small-field">
-            <label for="funMaxPr">Max PR %</label>
-            <input id="funMaxPr" type="number" step="0.5" value="2.5" />
-          </div>
-          <button class="btn-secondary" id="loadFunBtn">↻ Refresh</button>
         </div>
 
         <div id="spotlightCard" class="spotlight hidden"></div>
-        <div id="funGrid" class="fun-grid"></div>
+        <div id="funGrid" class="offmeta-grid"></div>
       </section>
 
       <!-- TIER LIST -->
-      <section class="tab-panel" id="tab-tierlist">
-        <header class="panel-header">
+      <section class="view" id="view-tierlist">
+        <header class="view-bar">
           <div>
-            <h1>Champion Tier List</h1>
-            <p class="muted">Click any champion row to inspect its full Coachless build.</p>
+            <h1>Tier List</h1>
+            <p class="sub">Select any row to open its full build</p>
+          </div>
+          <div class="bar-actions">
+            <input class="search-input" id="tlSearch" placeholder="Filter champion..." autocomplete="off" />
           </div>
         </header>
 
-        <div class="controls-bar glass-panel">
-          <div class="field role-field">
-            <label>Role</label>
-            <div class="role-pills" id="tlRolePills">
-              <button type="button" class="role-pill active" data-role="all">All</button>
-              <button type="button" class="role-pill" data-role="top">Top</button>
-              <button type="button" class="role-pill" data-role="jungle">Jgl</button>
-              <button type="button" class="role-pill" data-role="mid">Mid</button>
-              <button type="button" class="role-pill" data-role="bot">Bot</button>
-              <button type="button" class="role-pill" data-role="support">Sup</button>
-            </div>
-            <input type="hidden" id="tlRole" value="all" />
+        <div class="toolbar">
+          <div class="segmented" id="tlRolePills">
+            <button type="button" class="seg active" data-role="all">All</button>
+            <button type="button" class="seg" data-role="top">Top</button>
+            <button type="button" class="seg" data-role="jungle">Jungle</button>
+            <button type="button" class="seg" data-role="mid">Mid</button>
+            <button type="button" class="seg" data-role="bot">Bot</button>
+            <button type="button" class="seg" data-role="support">Support</button>
           </div>
-          <div class="field small-field">
-            <label for="tlSort">Sort By</label>
-            <select id="tlSort">
-              <option value="winrate" selected>Win Rate</option>
-              <option value="pickRate">Pick Rate</option>
-              <option value="banRate">Ban Rate</option>
-              <option value="games">Games</option>
+          <input type="hidden" id="tlRole" value="all" />
+
+          <div class="metric-inputs">
+            <select id="tlSort" class="compact-select">
+              <option value="winrate" selected>Sort: Win Rate</option>
+              <option value="pickRate">Sort: Pick Rate</option>
+              <option value="banRate">Sort: Ban Rate</option>
+              <option value="games">Sort: Games</option>
             </select>
+            <label class="toggle-chip">
+              <input type="checkbox" id="tlOffMeta" />
+              <span>Off-meta only</span>
+            </label>
           </div>
-          <div class="field">
-            <label for="tlSearch">Filter Champion</label>
-            <input id="tlSearch" placeholder="Search..." />
-          </div>
-          <label class="checkbox-field">
-            <input type="checkbox" id="tlOffMeta" /> Off-Meta (≤2.5% PR)
-          </label>
         </div>
 
-        <div class="table-wrap glass-panel">
-          <table class="tier-table">
+        <div class="sheet">
+          <table class="data-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th class="col-idx">#</th>
                 <th>Champion</th>
                 <th>Role</th>
                 <th>Tier</th>
-                <th>Win Rate</th>
-                <th>Pick Rate</th>
-                <th>Ban Rate</th>
-                <th>Games</th>
+                <th class="num">Win Rate</th>
+                <th class="num">Pick Rate</th>
+                <th class="num">Ban Rate</th>
+                <th class="num">Games</th>
               </tr>
             </thead>
             <tbody id="tierTableBody"></tbody>
@@ -248,23 +239,34 @@
     </main>
   </div>
 
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div class="overlay hidden" id="cmdOverlay" role="dialog" aria-modal="true" aria-label="Search champion">
+    <div class="cmd-dialog">
+      <div class="cmd-header">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/>
+        </svg>
+        <input id="cmdInput" type="text" placeholder="Jump to champion (e.g. Kog, Cho, Jax, Ahri)..." autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
   <!-- PRO AUTH MODAL -->
-  <div class="modal-backdrop hidden" id="proModal">
-    <div class="modal glass-panel">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="pro-crown" style="font-size:20px;">✦</span>
-        <h2>Coachless Pro Auth</h2>
-      </div>
-      <p class="muted">
-        Public endpoints work without login. Paste your Coachless session cookie to unlock Pro builds, multi-patch aggregation, and skill-order suggestions. Stored only in your local <code>.env</code> file.
+  <div class="overlay hidden" id="proModal" role="dialog" aria-modal="true" aria-label="Coachless Pro Session">
+    <div class="dialog">
+      <h2>Coachless Pro Session</h2>
+      <p class="sub">
+        Optional. Paste your Coachless session cookie to unlock Pro builds, multi-patch aggregation, and skill-order suggestions. Saved only to your local <code>.env</code> file.
       </p>
-      <div class="field">
+      <div class="field-group">
         <label for="proCookieInput">COACHLESS_COOKIE</label>
-        <input id="proCookieInput" type="password" placeholder="Optional session cookie..." />
+        <input id="proCookieInput" type="password" placeholder="Session cookie..." />
       </div>
-      <div class="modal-actions">
-        <button class="btn-secondary" id="closeProModal">Cancel</button>
-        <button class="btn-gold" id="saveProModal">Save Cookie</button>
+      <div class="dialog-footer">
+        <button class="btn ghost" id="closeProModal" type="button">Cancel</button>
+        <button class="btn primary" id="saveProModal" type="button">Save</button>
       </div>
     </div>
   </div>

@@ -1,29 +1,34 @@
 const state = {
   rank: "emerald_plus",
+  champion: "Kog'Maw",
+  role: "bot",
+  champions: [],
   tierRows: [],
   funBuilds: [],
   lastLcuKey: "",
+  cmdIndex: 0,
+  cmdFiltered: [],
 };
 
 const $ = (id) => document.getElementById(id);
 
 function switchTab(tabName) {
-  document.querySelectorAll(".nav-btn").forEach((b) => {
+  document.querySelectorAll(".nav-item").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tabName);
   });
-  document.querySelectorAll(".tab-panel").forEach((p) => {
-    p.classList.toggle("active", p.id === `tab-${tabName}`);
+  document.querySelectorAll(".view").forEach((v) => {
+    v.classList.toggle("active", v.id === `view-${tabName}`);
   });
   if (tabName === "roulette" && state.funBuilds.length === 0) loadFunBuilds();
   if (tabName === "tierlist" && state.tierRows.length === 0) loadTierList();
 }
 
-function imgTag(src, alt = "", cls = "") {
+function img(src, alt = "", cls = "") {
   if (!src) return "";
   return `<img src="${src}" alt="${alt}" class="${cls}" loading="lazy" />`;
 }
 
-function tierBadgeClass(tier) {
+function tierClass(tier) {
   const t = String(tier || "").toUpperCase();
   if (t === "S+") return "tier-sp";
   if (t === "S") return "tier-s";
@@ -34,30 +39,30 @@ function tierBadgeClass(tier) {
 
 function fmtWpa(wpa) {
   if (wpa === null || wpa === undefined) return "";
-  const cls = wpa >= 0 ? "wpa-pos" : "wpa-neg";
+  const cls = wpa >= 0 ? "pos" : "neg";
   const sign = wpa >= 0 ? "+" : "";
-  return `<span class="${cls}">${sign}${wpa.toFixed(2)} WPA</span>`;
+  return `<span class="stat-num ${cls}">${sign}${wpa.toFixed(2)}</span>`;
 }
 
-function wireRolePills(containerId, hiddenInputId, onChange) {
-  const container = $(containerId);
-  if (!container) return;
-  container.querySelectorAll(".role-pill").forEach((btn) => {
+function wireSegmented(containerId, hiddenId, onChange) {
+  const el = $(containerId);
+  if (!el) return;
+  el.querySelectorAll(".seg").forEach((btn) => {
     btn.addEventListener("click", () => {
-      container.querySelectorAll(".role-pill").forEach((b) => b.classList.remove("active"));
+      el.querySelectorAll(".seg").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      $(hiddenInputId).value = btn.dataset.role;
+      $(hiddenId).value = btn.dataset.role;
       if (onChange) onChange(btn.dataset.role);
     });
   });
 }
 
-function setRolePill(containerId, hiddenInputId, roleValue) {
-  const norm = roleValue === "adc" ? "bot" : roleValue;
-  $(hiddenInputId).value = norm;
-  const container = $(containerId);
-  if (!container) return;
-  container.querySelectorAll(".role-pill").forEach((b) => {
+function setSegmented(containerId, hiddenId, val) {
+  const norm = val === "adc" ? "bot" : val;
+  $(hiddenId).value = norm;
+  const el = $(containerId);
+  if (!el) return;
+  el.querySelectorAll(".seg").forEach((b) => {
     b.classList.toggle("active", b.dataset.role === norm);
   });
 }
@@ -65,143 +70,139 @@ function setRolePill(containerId, hiddenInputId, roleValue) {
 function renderBuildsHTML(data) {
   if (!data) return "";
   const vsHtml = data.vs
-    ? `<span class="vs-chip">${imgTag(data.vsIcon, data.vs)} vs ${data.vs}</span>`
+    ? `<span class="vs-pill">${img(data.vsIcon, data.vs)} vs ${data.vs}</span>`
     : "";
-
-  const splashStyle = data.championSplash
-    ? `background-image: url('${data.championSplash}')`
-    : "";
+  const artStyle = data.championSplash ? `background-image:url('${data.championSplash}')` : "";
 
   let html = `
-    <div class="hero-splash">
-      <div class="hero-splash-bg" style="${splashStyle}"></div>
-      <div class="hero-content">
-        ${imgTag(data.championIcon, data.champion, "hero-avatar")}
+    <div class="hero">
+      <div class="hero-art" style="${artStyle}"></div>
+      <div class="hero-left">
+        ${img(data.championIcon, data.champion, "hero-portrait")}
         <div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span style="font-size:24px;font-weight:900;letter-spacing:-0.3px;">${data.champion}</span>
-            <span class="badge tier-a">${data.role}</span>
+          <div class="hero-title-row">
+            <span class="hero-title">${data.champion}</span>
+            <span class="tag">${data.role}</span>
             ${vsHtml}
           </div>
-          <div class="muted" style="margin-top:6px;">
-            Patch <strong>${data.patch}</strong> • ${data.rank.replace("_", " ").toUpperCase()}
+          <div class="hero-meta">
+            <span>Patch ${data.patch}</span>
+            <span>·</span>
+            <span>${data.rank.replace("_", " ")}</span>
           </div>
         </div>
       </div>
-      <div class="hero-actions">
-        <a class="btn-secondary" href="${data.coachlessUrl}" target="_blank" style="text-decoration:none;">Coachless.gg ↗</a>
+      <div class="hero-right">
+        <a class="btn ghost compact" href="${data.coachlessUrl}" target="_blank">Coachless ↗</a>
       </div>
     </div>
   `;
 
   if (data.notes && data.notes.length) {
-    html += `<div class="note-box">${data.notes.join("<br/>")}</div>`;
+    html += `<div class="notice">${data.notes.join("<br/>")}</div>`;
   }
 
   if (data.spellDuos && data.spellDuos.length) {
-    const pills = data.spellDuos
+    const spellsHtml = data.spellDuos
       .map((sd) => {
-        const icons = (sd.spellItems || [])
-          .map((s) => `${imgTag(s.icon, s.name)}<span>${s.name}</span>`)
-          .join(" <span class='muted'>+</span> ");
-        return `<div class="item-chip">${icons} ${fmtWpa(sd.wpa)}</div>`;
+        const pair = (sd.spellItems || [])
+          .map((s) => `${img(s.icon, s.name)}<span>${s.name}</span>`)
+          .join("<span class='sub'>+</span>");
+        return `<div class="item-box small">${pair} ${fmtWpa(sd.wpa)}</div>`;
       })
       .join("");
     html += `
-      <div class="build-card" style="padding:14px 20px;">
-        <div class="section-label">Summoner Spells</div>
-        <div class="item-flow">${pills}</div>
+      <div class="spell-strip">
+        <span class="kicker" style="margin:0;">Summoner Spells</span>
+        <div class="item-path">${spellsHtml}</div>
       </div>`;
   }
 
   if (!data.builds || data.builds.length === 0) {
-    const rolesHtml = (data.availableRoles || [])
+    const altRoles = (data.availableRoles || [])
       .map(
         (r) =>
-          `<button class="btn-secondary" onclick="openBuild('${data.champion.replace(/'/g, "\\'")}', '${r.role.toLowerCase()}')">${r.role} (${r.winrate}% WR • ${r.games.toLocaleString()}g)</button>`
+          `<button class="btn ghost compact" type="button" onclick="openBuild('${data.champion.replace(/'/g, "\\'")}', '${r.role.toLowerCase()}')">${r.role} · ${r.winrate}% WR</button>`
       )
-      .join(" ");
+      .join("");
     html += `
-      <div class="empty-card glass-panel">
-        <h3>No single-patch builds for ${data.champion} ${data.role}</h3>
-        <p class="muted" style="margin-top:8px;">Try one of the higher-sample roles below or enable Pro multi-patch auth:</p>
-        <div class="empty-actions">${rolesHtml || "<span class='muted'>No role data found</span>"}</div>
+      <div class="empty-state" style="margin:12px auto;">
+        <h2>No single-patch builds for ${data.champion} ${data.role}</h2>
+        <p class="sub">Switch to a higher-sample role or configure a Coachless Pro session for multi-patch data.</p>
+        <div class="empty-btns">${altRoles}</div>
       </div>`;
     return html;
   }
 
   for (const b of data.builds) {
     const starters = (b.starterItems || [])
-      .map((s) => `<span class="item-chip">${imgTag(s.icon, s.name)} ${s.name}</span>`)
+      .map((s) => `<span class="item-box small">${img(s.icon, s.name)} ${s.name}</span>`)
       .join("");
     const runes = (b.runeItems || [])
-      .map((r) => `<span class="rune-chip">${imgTag(r.icon, r.name)} ${r.name}</span>`)
+      .map((r) => `<span class="rune-pill">${img(r.icon, r.name)} ${r.name}</span>`)
       .join("");
     const shards = (b.selectedShards || [])
-      .map((s) => `<span class="rune-chip">${s}</span>`)
+      .map((s) => `<span class="rune-pill">${s}</span>`)
       .join("");
 
-    const maxWpa = Math.max(
-      1,
-      ...(b.topWpaRunes || []).map((rs) => Math.abs(Number(rs.wpa || 0)))
-    );
-    const topWpa = (b.topWpaRunes || [])
+    const maxWpa = Math.max(1, ...(b.topWpaRunes || []).map((x) => Math.abs(Number(x.wpa || 0))));
+    const wpaRows = (b.topWpaRunes || [])
       .map((rs) => {
-        const pct = Math.min(100, Math.max(8, (Math.max(0, rs.wpa) / maxWpa) * 100));
+        const pct = Math.min(100, Math.max(6, (Math.max(0, rs.wpa) / maxWpa) * 100));
         return `
-          <div class="wpa-tile">
-            <div class="wpa-tile-top">
-              <span class="wpa-tile-left">${imgTag(rs.icon, rs.rune)} ${rs.rune}</span>
+          <div class="wpa-row">
+            <div class="wpa-row-top">
+              <span class="wpa-name">${img(rs.icon, rs.rune)} ${rs.rune}</span>
               ${fmtWpa(rs.wpa)}
             </div>
-            <div class="wpa-bar-track"><div class="wpa-bar-fill" style="width:${pct}%"></div></div>
+            <div class="wpa-bar"><div class="wpa-fill" style="width:${pct}%"></div></div>
           </div>`;
       })
       .join("");
 
     html += `
-      <div class="build-card">
-        <div class="build-header">
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div class="keystone-ring">${imgTag(b.keystoneIcon, b.keystone)}</div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-left">
+            ${img(b.keystoneIcon, b.keystone, "keystone-icon")}
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong style="font-size:16px;">${b.keystone}</strong>
-                <span class="badge ${tierBadgeClass(b.tier)}">${b.tier}-Tier</span>
-                ${b.mostPopular ? '<span class="badge badge-pop">Most Popular</span>' : ""}
+                <strong>${b.keystone}</strong>
+                <span class="tag ${tierClass(b.tier)}">${b.tier}</span>
+                ${b.mostPopular ? '<span class="tag">Popular</span>' : ""}
               </div>
-              <div class="muted">${b.firstItem} → ${b.secondItem}</div>
+              <div class="sub">${b.firstItem} → ${b.secondItem}</div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="badge badge-wr" style="font-size:13px;padding:5px 11px;">${b.winrate}% WR</span>
-            <span class="muted">${b.games.toLocaleString()} games</span>
+          <div class="stat-cluster">
+            <span class="wr-big ${b.winrate >= 50 ? "pos" : "neg"}">${b.winrate}%</span>
+            <span class="sub stat-num">${b.games.toLocaleString()} games</span>
           </div>
         </div>
 
-        <div class="build-sections">
+        <div class="build-grid">
           <div>
-            <div class="section-label">Core Build Path</div>
-            <div class="item-flow">
-              <span class="item-card-core">${imgTag(b.firstItemIcon, b.firstItem)} ${b.firstItem}</span>
-              <span class="arrow">→</span>
-              <span class="item-card-core">${imgTag(b.secondItemIcon, b.secondItem)} ${b.secondItem}</span>
+            <div class="kicker">Core Items</div>
+            <div class="item-path">
+              <span class="item-box core">${img(b.firstItemIcon, b.firstItem)} ${b.firstItem}</span>
+              <span class="path-arrow">→</span>
+              <span class="item-box core">${img(b.secondItemIcon, b.secondItem)} ${b.secondItem}</span>
             </div>
-            <div class="section-label" style="margin-top:16px;">Starting Items</div>
-            <div class="item-flow">${starters}</div>
+            <div class="kicker" style="margin-top:16px;">Starters</div>
+            <div class="item-path">${starters}</div>
           </div>
 
           <div>
-            <div class="section-label">Runes • ${b.primaryTree} + ${b.secondaryTree}</div>
-            <div class="rune-list">${runes}</div>
-            <div class="section-label" style="margin-top:14px;">Stat Shards</div>
-            <div class="rune-list">${shards}</div>
+            <div class="kicker">Runes · ${b.primaryTree} / ${b.secondaryTree}</div>
+            <div class="rune-row">${runes}</div>
+            <div class="kicker" style="margin-top:14px;">Shards</div>
+            <div class="rune-row">${shards}</div>
           </div>
         </div>
 
         ${
-          topWpa
-            ? `<div style="margin-top:18px;"><div class="section-label">Highest WPA Runes</div><div class="wpa-grid">${topWpa}</div></div>`
+          wpaRows
+            ? `<div class="wpa-section"><div class="kicker">Top WPA Runes</div><div class="wpa-list">${wpaRows}</div></div>`
             : ""
         }
       </div>
@@ -214,37 +215,44 @@ function renderBuildsHTML(data) {
 async function loadMeta() {
   const res = await fetch("/api/meta");
   const data = await res.json();
-  $("patchBadge").textContent = `Patch ${data.patch || "--"}`;
-  $("proStatusText").textContent = data.proAuthConfigured ? "Pro Auth: Active" : "Pro Auth: Off";
-  const dl = $("championsDatalist");
-  dl.innerHTML = (data.champions || []).map((c) => `<option value="${c.name}"></option>`).join("");
+  $("patchBadge").textContent = data.patch || "--";
+  $("proDot").classList.toggle("on", Boolean(data.proAuthConfigured));
+  $("proStatusText").textContent = data.proAuthConfigured ? "Pro Active" : "Pro Session";
+  state.champions = data.champions || [];
+  $("championsDatalist").innerHTML = state.champions
+    .map((c) => `<option value="${c.name}"></option>`)
+    .join("");
 }
 
 async function loadBuilds(champion, role, vs = "") {
+  state.champion = champion;
+  state.role = role === "adc" ? "bot" : role;
+  $("activeChampLabel").textContent = champion;
+  setSegmented("buildRolePills", "roleSelect", state.role);
+
   const container = $("buildsResults");
-  container.innerHTML = `<div class="empty-card glass-panel"><div class="radar-ring"><div class="radar-core"></div></div><p class="muted">Loading Coachless WPA data for <strong>${champion}</strong> (${role})...</p></div>`;
-  const params = new URLSearchParams({ champion, role, rank: state.rank });
+  container.innerHTML = `<div class="empty-state" style="margin:24px auto;"><div class="pulse-ring"><span></span></div><p class="sub" style="margin-top:14px;">Loading ${champion} (${state.role})...</p></div>`;
+  const params = new URLSearchParams({ champion, role: state.role, rank: state.rank });
   if (vs.trim()) params.set("vs", vs.trim());
   const res = await fetch(`/api/builds?${params}`);
   const data = await res.json();
   if (!res.ok) {
-    container.innerHTML = `<div class="note-box">${data.detail || "Failed to load builds"}</div>`;
+    container.innerHTML = `<div class="notice">${data.detail || "Failed to load builds"}</div>`;
     return;
   }
   container.innerHTML = renderBuildsHTML(data);
 }
 
 function openBuild(champion, role) {
-  $("champInput").value = champion;
-  setRolePill("buildRolePills", "roleSelect", role);
   $("vsInput").value = "";
+  $("clearVsBtn").classList.add("hidden");
   switchTab("builds");
-  loadBuilds(champion, $("roleSelect").value);
+  loadBuilds(champion, role || state.role);
 }
 
 async function loadFunBuilds() {
   const grid = $("funGrid");
-  grid.innerHTML = `<div class="muted">Fetching spicy off-meta builds...</div>`;
+  grid.innerHTML = `<div class="sub">Loading off-meta picks...</div>`;
   const params = new URLSearchParams({
     role: $("funRole").value,
     rank: state.rank,
@@ -256,29 +264,32 @@ async function loadFunBuilds() {
   const data = await res.json();
   state.funBuilds = data.funBuilds || [];
   if (!state.funBuilds.length) {
-    grid.innerHTML = `<div class="empty-card glass-panel"><p class="muted">No builds matched those filters. Try lowering Min WR or raising Max PR.</p></div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p class="sub">No off-meta builds matched those thresholds.</p></div>`;
     return;
   }
   grid.innerHTML = state.funBuilds
     .map(
       (b) => `
-      <div class="fun-card" onclick="openBuild('${b.champion.replace(/'/g, "\\'")}', '${b.role.toLowerCase()}')">
-        <div class="fun-card-banner" style="background-image:url('${b.splash || ""}')">
+      <div class="offmeta-card" onclick="openBuild('${b.champion.replace(/'/g, "\\'")}', '${b.role.toLowerCase()}')">
+        <div class="offmeta-art" style="background-image:url('${b.splash || ""}')">
           <div class="champ-cell">
-            ${imgTag(b.icon, b.champion)}
+            ${img(b.icon, b.champion)}
             <div>
-              <div style="font-size:15px;">${b.champion}</div>
-              <div class="muted" style="font-size:11.5px;">${b.role} • ${b.pickRate}% PR</div>
+              <div>${b.champion}</div>
+              <div class="sub" style="font-size:11px;">${b.role} · ${b.pickRate}% PR</div>
             </div>
           </div>
-          <span class="badge badge-wr">${b.winrate}% WR</span>
+          <span class="wr-big pos" style="font-size:14px;">${b.winrate}%</span>
         </div>
-        <div class="fun-card-body">
-          <div class="item-flow">
-            ${b.keystone !== "None" ? `<span class="rune-chip">${imgTag(b.keystoneIcon, b.keystone)} ${b.keystone}</span>` : ""}
-            ${b.firstItem !== "None" ? `<span class="rune-chip">${imgTag(b.firstItemIcon, b.firstItem)} ${b.firstItem}</span>` : ""}
+        <div class="offmeta-body">
+          <div class="rune-row">
+            ${b.keystone !== "None" ? `<span class="rune-pill">${img(b.keystoneIcon, b.keystone)} ${b.keystone}</span>` : ""}
+            ${b.firstItem !== "None" ? `<span class="rune-pill">${img(b.firstItemIcon, b.firstItem)} ${b.firstItem}</span>` : ""}
           </div>
-          <div class="muted" style="margin-top:10px;font-size:12px;">${b.games.toLocaleString()} games • Click for full build →</div>
+          <div class="offmeta-meta">
+            <span class="stat-num">${b.games.toLocaleString()} games</span>
+            <span>Open →</span>
+          </div>
         </div>
       </div>`
     )
@@ -291,18 +302,19 @@ function renderSpotlight(pick) {
   spot.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:14px;">
-        ${imgTag(pick.icon, pick.champion, "hero-avatar")}
+        ${img(pick.icon, pick.champion, "hero-portrait")}
         <div>
-          <div class="section-label" style="margin-bottom:3px;">✦ ROULETTE WINNER</div>
-          <div style="font-size:21px;font-weight:900;display:flex;align-items:center;gap:10px;">
-            ${pick.champion} <span class="badge tier-a">${pick.role}</span> <span class="badge badge-wr">${pick.winrate}% WR</span>
+          <div class="kicker" style="margin-bottom:3px;">Selected Pick</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;">
+            <span>${pick.champion}</span>
+            <span class="tag">${pick.role}</span>
+            <span class="wr-big pos">${pick.winrate}%</span>
           </div>
-          <div class="muted" style="margin-top:4px;">${pick.pickRate}% pick rate • ${pick.games.toLocaleString()} games ${pick.keystone !== "None" ? `• ${pick.keystone} + ${pick.firstItem}` : ""}</div>
+          <div class="sub">${pick.pickRate}% pick rate · ${pick.games.toLocaleString()} games ${pick.keystone !== "None" ? `· ${pick.keystone} + ${pick.firstItem}` : ""}</div>
         </div>
       </div>
-      <button class="btn-gold" onclick="openBuild('${pick.champion.replace(/'/g, "\\'")}', '${pick.role.toLowerCase()}')">Open Full Build →</button>
-    </div>
-  `;
+      <button class="btn primary" type="button" onclick="openBuild('${pick.champion.replace(/'/g, "\\'")}', '${pick.role.toLowerCase()}')">Open Build</button>
+    </div>`;
 }
 
 function spinRoulette() {
@@ -310,24 +322,28 @@ function spinRoulette() {
     loadFunBuilds().then(spinRoulette);
     return;
   }
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    renderSpotlight(state.funBuilds[Math.floor(Math.random() * state.funBuilds.length)]);
+    return;
+  }
   const spot = $("spotlightCard");
   spot.classList.remove("hidden");
   spot.classList.add("rolling");
   let ticks = 0;
   const timer = setInterval(() => {
-    const temp = state.funBuilds[Math.floor(Math.random() * state.funBuilds.length)];
-    renderSpotlight(temp);
+    renderSpotlight(state.funBuilds[Math.floor(Math.random() * state.funBuilds.length)]);
     ticks += 1;
-    if (ticks >= 7) {
+    if (ticks >= 6) {
       clearInterval(timer);
       spot.classList.remove("rolling");
     }
-  }, 85);
+  }, 75);
 }
 
 async function loadTierList() {
   const tbody = $("tierTableBody");
-  tbody.innerHTML = `<tr><td colspan="8" class="muted">Loading tier list...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="8" class="sub" style="padding:18px;">Loading tier list...</td></tr>`;
   const params = new URLSearchParams({
     role: $("tlRole").value,
     rank: state.rank,
@@ -346,19 +362,58 @@ function renderTierTable() {
   const rows = state.tierRows.filter((r) => !q || r.champion.toLowerCase().includes(q));
   $("tierTableBody").innerHTML = rows
     .map(
-      (r, idx) => `
+      (r, i) => `
       <tr onclick="openBuild('${r.champion.replace(/'/g, "\\'")}', '${r.role.toLowerCase()}')">
-        <td class="muted">${idx + 1}</td>
-        <td><div class="champ-cell">${imgTag(r.icon, r.champion)} ${r.champion}</div></td>
-        <td>${r.role}</td>
-        <td><span class="badge ${tierBadgeClass(r.tier)}">${r.tier}</span></td>
-        <td class="${r.winrate >= 50 ? "wpa-pos" : "wpa-neg"}">${r.winrate}%</td>
-        <td>${r.pickRate}%</td>
-        <td>${r.banRate}%</td>
-        <td class="muted">${r.games.toLocaleString()}</td>
+        <td class="col-idx num">${i + 1}</td>
+        <td><div class="champ-cell">${img(r.icon, r.champion)} ${r.champion}</div></td>
+        <td class="sub">${r.role}</td>
+        <td><span class="tag ${tierClass(r.tier)}">${r.tier}</span></td>
+        <td class="num ${r.winrate >= 50 ? "pos" : "neg"}" style="font-weight:600;">${r.winrate}%</td>
+        <td class="num">${r.pickRate}%</td>
+        <td class="num">${r.banRate}%</td>
+        <td class="num sub">${r.games.toLocaleString()}</td>
       </tr>`
     )
     .join("");
+}
+
+/* COMMAND PALETTE (Ctrl+K) */
+function openCommandPalette() {
+  $("cmdOverlay").classList.remove("hidden");
+  $("cmdInput").value = "";
+  state.cmdIndex = 0;
+  renderCmdList("");
+  $("cmdInput").focus();
+}
+
+function closeCommandPalette() {
+  $("cmdOverlay").classList.add("hidden");
+}
+
+function renderCmdList(query) {
+  const q = query.trim().toLowerCase();
+  state.cmdFiltered = state.champions
+    .filter((c) => !q || c.name.toLowerCase().includes(q))
+    .slice(0, 12);
+  if (state.cmdIndex >= state.cmdFiltered.length) state.cmdIndex = 0;
+  $("cmdList").innerHTML = state.cmdFiltered
+    .map(
+      (c, i) => `
+      <button type="button" class="cmd-row ${i === state.cmdIndex ? "selected" : ""}" data-idx="${i}">
+        ${img(c.icon, c.name)}
+        <span>${c.name}</span>
+      </button>`
+    )
+    .join("");
+  $("cmdList").querySelectorAll(".cmd-row").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const c = state.cmdFiltered[Number(btn.dataset.idx)];
+      if (c) {
+        closeCommandPalette();
+        openBuild(c.name, state.role);
+      }
+    });
+  });
 }
 
 async function pollLcu() {
@@ -369,27 +424,27 @@ async function pollLcu() {
     const label = $("lcuLabel");
 
     if (!data.connected) {
-      dot.className = "dot";
+      dot.className = "live-dot";
       label.textContent = "League Offline";
       $("liveEmpty").classList.remove("hidden");
       $("liveActive").classList.add("hidden");
-      $("liveEmptyTitle").textContent = "League Client Not Detected";
+      $("liveEmptyTitle").textContent = "League not detected";
       $("liveEmptyMsg").textContent = data.message;
       return;
     }
 
     if (!data.inChampSelect) {
-      dot.className = "dot online";
+      dot.className = "live-dot online";
       label.textContent = "League Connected";
       $("liveEmpty").classList.remove("hidden");
       $("liveActive").classList.add("hidden");
-      $("liveEmptyTitle").textContent = "Connected — Waiting for Champ Select";
+      $("liveEmptyTitle").textContent = "Waiting for Champ Select";
       $("liveEmptyMsg").textContent = data.message;
       return;
     }
 
-    dot.className = "dot live";
-    label.textContent = "In Champ Select!";
+    dot.className = "live-dot live";
+    label.textContent = "In Champ Select";
     $("liveEmpty").classList.add("hidden");
     $("liveActive").classList.remove("hidden");
 
@@ -397,11 +452,11 @@ async function pollLcu() {
       (list || [])
         .map(
           (s) => `
-          <div class="slot-row ${s.isLocalPlayer ? "me" : ""}">
-            ${imgTag(s.icon, s.championName)}
+          <div class="draft-row ${s.isLocalPlayer ? "me" : ""}">
+            ${img(s.icon, s.championName)}
             <div>
-              <strong>${s.championName}</strong>
-              <div class="muted">${(s.role || "Flex").toUpperCase()}${s.isLocalPlayer ? " • YOU" : ""}</div>
+              <div style="font-weight:600;font-size:13px;">${s.championName}</div>
+              <div class="sub" style="font-size:11px;">${(s.role || "Flex").toUpperCase()}${s.isLocalPlayer ? " · You" : ""}</div>
             </div>
           </div>`
         )
@@ -415,7 +470,7 @@ async function pollLcu() {
       state.lastLcuKey = key;
       $("liveBuildsContainer").innerHTML = data.recommendedBuilds
         ? renderBuildsHTML(data.recommendedBuilds)
-        : `<div class="note-box">Hover or lock a champion in League to auto-load your Coachless build.</div>`;
+        : `<div class="notice">Hover or lock a champion in League to load your Coachless build.</div>`;
     }
   } catch {
     // Ignore transient local polling errors
@@ -423,29 +478,76 @@ async function pollLcu() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  wireRolePills("buildRolePills", "roleSelect", (role) => {
-    if ($("champInput").value.trim()) {
-      loadBuilds($("champInput").value, role, $("vsInput").value);
-    }
+  wireSegmented("buildRolePills", "roleSelect", (role) => {
+    loadBuilds(state.champion, role, $("vsInput").value);
   });
-  wireRolePills("funRolePills", "funRole", loadFunBuilds);
-  wireRolePills("tlRolePills", "tlRole", loadTierList);
+  wireSegmented("funRolePills", "funRole", loadFunBuilds);
+  wireSegmented("tlRolePills", "tlRole", loadTierList);
 
   $("globalRank").addEventListener("change", (e) => {
     state.rank = e.target.value;
     state.lastLcuKey = "";
-    loadBuilds($("champInput").value, $("roleSelect").value, $("vsInput").value);
+    loadBuilds(state.champion, state.role, $("vsInput").value);
     if (state.funBuilds.length) loadFunBuilds();
     if (state.tierRows.length) loadTierList();
   });
 
-  $("buildsForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    loadBuilds($("champInput").value, $("roleSelect").value, $("vsInput").value);
+  $("vsInput").addEventListener("change", () => {
+    const val = $("vsInput").value.trim();
+    $("clearVsBtn").classList.toggle("hidden", !val);
+    loadBuilds(state.champion, state.role, val);
+  });
+  $("vsInput").addEventListener("input", () => {
+    $("clearVsBtn").classList.toggle("hidden", !$("vsInput").value.trim());
+  });
+  $("clearVsBtn").addEventListener("click", () => {
+    $("vsInput").value = "";
+    $("clearVsBtn").classList.add("hidden");
+    loadBuilds(state.champion, state.role, "");
+  });
+
+  $("openCmdBtn").addEventListener("click", openCommandPalette);
+  $("pickChampBtn").addEventListener("click", openCommandPalette);
+  $("cmdOverlay").addEventListener("click", (e) => {
+    if (e.target === $("cmdOverlay")) closeCommandPalette();
+  });
+  $("cmdInput").addEventListener("input", (e) => {
+    state.cmdIndex = 0;
+    renderCmdList(e.target.value);
+  });
+  $("cmdInput").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      state.cmdIndex = (state.cmdIndex + 1) % Math.max(1, state.cmdFiltered.length);
+      renderCmdList($("cmdInput").value);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      state.cmdIndex =
+        (state.cmdIndex - 1 + Math.max(1, state.cmdFiltered.length)) %
+        Math.max(1, state.cmdFiltered.length);
+      renderCmdList($("cmdInput").value);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const picked = state.cmdFiltered[state.cmdIndex];
+      if (picked) {
+        closeCommandPalette();
+        openBuild(picked.name, state.role);
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (e.key === "Escape") {
+      closeCommandPalette();
+      $("proModal").classList.add("hidden");
+    }
   });
 
   $("spinBtn").addEventListener("click", spinRoulette);
@@ -460,6 +562,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("openProModal").addEventListener("click", () => $("proModal").classList.remove("hidden"));
   $("closeProModal").addEventListener("click", () => $("proModal").classList.add("hidden"));
+  $("proModal").addEventListener("click", (e) => {
+    if (e.target === $("proModal")) $("proModal").classList.add("hidden");
+  });
   $("saveProModal").addEventListener("click", async () => {
     const res = await fetch("/api/settings/pro-auth", {
       method: "POST",
@@ -467,7 +572,8 @@ document.addEventListener("DOMContentLoaded", () => {
       body: JSON.stringify({ cookie: $("proCookieInput").value, persist: true }),
     });
     const data = await res.json();
-    $("proStatusText").textContent = data.proAuthConfigured ? "Pro Auth: Active" : "Pro Auth: Off";
+    $("proDot").classList.toggle("on", Boolean(data.proAuthConfigured));
+    $("proStatusText").textContent = data.proAuthConfigured ? "Pro Active" : "Pro Session";
     $("proModal").classList.add("hidden");
   });
 

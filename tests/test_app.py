@@ -27,7 +27,7 @@ def test_index_serves_html() -> None:
     client = TestClient(app)
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "Coachless Desktop" in resp.text
+    assert "Coachless" in resp.text
 
 
 def test_lcu_status_when_league_closed(monkeypatch: pytest.MonkeyPatch) -> None:
